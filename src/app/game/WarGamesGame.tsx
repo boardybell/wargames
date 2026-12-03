@@ -84,7 +84,11 @@ function Typer({
   onDone?: () => void
   tick?: boolean
 }) {
-  const total = useMemo(() => script.reduce((n, s) => n + s.text.length, 0), [script])
+  const total = script.reduce((n, s) => n + s.text.length, 0)
+  // Callers often pass a fresh array literal each render; restart the typing only
+  // when the text itself changes (otherwise finishing, which re-renders the
+  // parent to show its options, would retype the whole block a second time).
+  const sig = script.map((s) => `${s.cls ?? ''}\u0001${s.text}`).join('\u0002')
   const [shown, setShown] = useState(REDUCED ? total : 0)
   const doneRef = useRef(false)
 
@@ -103,7 +107,7 @@ function Typer({
       if (n >= total) clearInterval(id)
     }, 1000 / cps)
     return () => clearInterval(id)
-  }, [script, total, cps, tick])
+  }, [sig, total, cps, tick])
 
   useEffect(() => {
     if (shown >= total && !doneRef.current) {
