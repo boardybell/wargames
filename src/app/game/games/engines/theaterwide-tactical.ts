@@ -108,9 +108,12 @@ export function initialState(difficulty: Difficulty = 'normal'): State {
 
 export const emptyOrders = (): Orders => ({ alloc: [0, 0, 0, 0, 0], assault: 0, advance: true })
 
-/** Your edge (highest sector you hold) and the contested sector in front of it. */
+/** Your edge (highest sector you hold) and the contested sector in front of it.
+ *  Holding nothing means your capital (sector 0) fell and the campaign is lost;
+ *  the edge then clamps to the capital so the final screen can still render
+ *  (it used to read sectors[-1] and blank the page). */
 export function front(sectors: readonly Sector[]): { edge: number; contested: number } {
-  let edge = -1
+  let edge = 0
   for (let i = 0; i < sectors.length; i++) if (sectors[i]!.owner === 'US') edge = i
   return { edge, contested: Math.min(edge + 1, SECTOR_COUNT - 1) }
 }

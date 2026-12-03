@@ -283,3 +283,12 @@ describe('theaterwide tactical: defense bonus and retreat', () => {
     expect(reconciles(report.ai)).toBe(true)
   })
 })
+
+describe('after the capital falls', () => {
+  it('front() and preview() do not read past the map when you hold nothing', () => {
+    const s0 = initialState('normal')
+    const lost = { ...s0, sectors: s0.sectors.map((x) => ({ ...x, owner: 'AI' as const })) }
+    expect(front(lost.sectors)).toEqual({ edge: 0, contested: 1 })
+    expect(() => preview(lost, emptyOrders())).not.toThrow()
+  })
+})
