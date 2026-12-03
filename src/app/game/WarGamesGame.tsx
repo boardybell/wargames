@@ -156,9 +156,10 @@ function WoprLights() {
   )
 }
 
-/** The machine room on the hero. Plays straight away when the browser allows
- *  it; otherwise it starts on the visitor's first key press or tap, or from the
- *  SOUND switch in the corner (which does not activate the terminal). */
+/** The machine room on the hero. Sound is ON by default: it plays straight
+ *  away when the browser allows it, otherwise on the visitor's first key press
+ *  or tap (the switch already reads ON meanwhile). The SOUND switch in the
+ *  corner turns it off (and does not activate the terminal). */
 function HeroSound() {
   const [state, setState] = useState<'on' | 'off' | 'waiting'>(() =>
     soundPref() === 'off' ? 'off' : 'waiting',
@@ -202,7 +203,9 @@ function HeroSound() {
   const toggle = (e: React.SyntheticEvent): void => {
     // The whole hero is the ACTIVATE button; the switch must not trigger it.
     e.stopPropagation()
-    if (state === 'on') {
+    // 'waiting' shows as ON (sound is on by default; the browser just needs a
+    // gesture), so a press on the switch then means OFF.
+    if (state !== 'off') {
       saveSoundPref('off')
       muteSound()
       setState('off')
@@ -217,14 +220,14 @@ function HeroSound() {
   return (
     <button
       type="button"
-      className={`wg-hero-sound ${state === 'on' ? 'on' : ''}`}
+      className={`wg-hero-sound ${state !== 'off' ? 'on' : ''}`}
       onClick={toggle}
       onPointerDown={(e) => e.stopPropagation()}
       onKeyDown={(e) => e.stopPropagation()}
-      aria-pressed={state === 'on'}
+      aria-pressed={state !== 'off'}
       data-testid="hero-sound"
     >
-      SOUND {state === 'on' ? 'ON' : 'OFF'}
+      SOUND {state !== 'off' ? 'ON' : 'OFF'}
     </button>
   )
 }
