@@ -7,9 +7,13 @@
 // Layout: one bounded column (~1100px). `main` is the board or table; `side`
 // is the current decision and a short report. On phones everything becomes one
 // vertical scroll surface: main, side, then history.
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import './gameui.css'
 import { usePhone } from '../hooks'
+import { TRANSFER_NAME, TRANSFER_SECONDS, TRANSFER_URL, gameArt, transferEnabled, transferNav } from './transfer'
+
+/** The current game's slug, so GameResult can find its art without every game passing it. */
+const SlugContext = createContext<string | undefined>(undefined)
 
 export type Tone = 'normal' | 'dim' | 'amber' | 'red' | 'good'
 
@@ -78,6 +82,7 @@ export function GameShell(p: GameShellProps) {
   }
 
   return (
+    <SlugContext.Provider value={p.slug}>
     <div className={`wg-screen gs-shell gs-${layout}`} data-testid={`game-${p.slug}`}>
       <header className="gs-head">
         <div className="gs-id">
@@ -160,6 +165,7 @@ export function GameShell(p: GameShellProps) {
         {p.announce ?? ''}
       </div>
     </div>
+    </SlugContext.Provider>
   )
 }
 
@@ -252,6 +258,7 @@ export interface GameResultProps {
 
 export function GameResult(p: GameResultProps) {
   const ref = useRef<HTMLElement>(null)
+  const art = gameArt(useContext(SlugContext))
   useEffect(() => {
     ref.current?.focus()
   }, [])
@@ -264,11 +271,72 @@ export function GameResult(p: GameResultProps) {
       data-outcome={p.outcome}
       aria-label="Result"
     >
+      {art && (
+        <picture className="gs-result-art" aria-hidden="true">
+          <source srcSet={art.avif} type="image/avif" />
+          <img src={art.jpg} alt="" width={1600} height={900} decoding="async" />
+        </picture>
+      )}
       <div className="gs-result-head">{p.headline}</div>
       <div className="gs-result-reason">{p.reason}</div>
       {p.metrics && <Metrics items={p.metrics} />}
       {p.children && <div className="gs-actions">{p.children}</div>}
+      <TransferCountdown />
     </section>
+  )
+}
+
+/** Counts down, then sends the player to Bond Bell & Co. CANCEL (or Escape)
+ *  stops it and leaves a plain link. Time only runs while the tab is visible. */
+export function TransferCountdown({ seconds = TRANSFER_SECONDS, enabled }: { seconds?: number; enabled?: boolean }) {
+  const [on] = useState(() => enabled ?? transferEnabled())
+  const [left, setLeft] = useState(seconds)
+  const [cancelled, setCancelled] = useState(!on)
+  useEffect(() => {
+    if (cancelled) return
+    const t = setInterval(() => {
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return
+      setLeft((n) => Math.max(0, n - 1))
+    }, 1000)
+    const onKey = (e: KeyboardEvent): void => {
+      if (e.key === 'Escape') setCancelled(true)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => {
+      clearInterval(t)
+      window.removeEventListener('keydown', onKey)
+    }
+  }, [cancelled])
+  useEffect(() => {
+    if (!cancelled && left === 0) transferNav.go(TRANSFER_URL)
+  }, [cancelled, left])
+
+  if (cancelled) {
+    return (
+      <div className="gs-xfer gs-xfer-off" data-testid="transfer">
+        <a className="gs-xfer-link" href={TRANSFER_URL} data-testid="transfer-link">
+          {TRANSFER_NAME} &rarr;
+        </a>
+      </div>
+    )
+  }
+  return (
+    <div className="gs-xfer" data-testid="transfer" data-left={left}>
+      <div className="gs-xfer-line" role="status">
+        CONNECTION TRANSFERRING TO <span className="gs-xfer-name">{TRANSFER_NAME}</span>
+      </div>
+      <div className="gs-xfer-n" aria-hidden="true">
+        {left}
+      </div>
+      <div className="gs-xfer-acts">
+        <button type="button" className="gs-btn gs-xfer-cancel" onClick={() => setCancelled(true)} data-testid="transfer-cancel">
+          CANCEL
+        </button>
+        <a className="gs-btn gs-xfer-go" href={TRANSFER_URL} data-testid="transfer-go">
+          GO NOW
+        </a>
+      </div>
+    </div>
   )
 }
 

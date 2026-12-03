@@ -38,6 +38,8 @@ const RAW_PATTERNS: readonly { label: string; re: RegExp }[] = [
   { label: 'slash literal concatenation', re: new RegExp(`${Q}/${Q}\\s*\\+`) },
 ]
 
+const OUTBOUND_LINK = "'https://bondbellandco.com/'"
+
 const EXTERNAL_ORIGINS = [
   'fonts.googleapis.com',
   'fonts.gstatic.com',
@@ -61,7 +63,8 @@ describe('no raw asset paths under src/app', () => {
   it('no app source references an external font or asset origin', () => {
     const violations: string[] = []
     for (const file of files) {
-      const text = readFileSync(file, 'utf8')
+      // The one sanctioned outbound link (end-of-game transfer), not an asset origin.
+      const text = readFileSync(file, 'utf8').split(OUTBOUND_LINK).join('')
       for (const origin of EXTERNAL_ORIGINS) {
         if (text.includes(origin)) violations.push(`${file}: ${origin}`)
       }

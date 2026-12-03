@@ -1006,3 +1006,80 @@ button.gs-card.is-selected:hover {
   border: 1px solid var(--gs-rule);
   background: var(--gs-panel);
 }
+
+/* ------------------------------------------------- result art + transfer */
+/* Line art is blue on black: screen-blend it so the black drops into the panel. */
+.gs-result-art {
+  display: block;
+  margin: -12px -14px 4px;
+  aspect-ratio: 16 / 9;
+  max-height: 280px;
+  overflow: hidden;
+  border-bottom: 1px solid var(--gs-rule);
+  background: #000;
+}
+.gs-result-art img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  mix-blend-mode: screen;
+  animation: gs-art-in 900ms ease-out both;
+}
+@keyframes gs-art-in {
+  from { opacity: 0; filter: brightness(2.2) blur(2px); }
+  to { opacity: 1; filter: none; }
+}
+.gs-xfer {
+  margin-top: 6px;
+  padding-top: 10px;
+  border-top: 1px solid var(--gs-rule);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 6px 12px;
+  align-items: center;
+}
+.gs-xfer-line {
+  color: var(--gs-muted);
+  letter-spacing: 0.06em;
+  text-shadow: none;
+}
+.gs-xfer-name { color: var(--gs-amber); }
+.gs-xfer-n {
+  font-size: 40px;
+  line-height: 1;
+  color: var(--gs-ink);
+  font-variant-numeric: tabular-nums;
+  min-width: 2ch;
+  text-align: right;
+}
+.gs-xfer-acts {
+  grid-column: 1 / -1;
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.gs-xfer-acts .gs-btn { min-height: 44px; }
+.gs-xfer-go {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  border-color: var(--gs-amber);
+  color: var(--gs-amber);
+}
+.gs-xfer-go:hover, .gs-xfer-go:focus-visible { background: var(--gs-amber); color: #03070f; }
+.gs-xfer-off { display: block; }
+.gs-xfer-link {
+  color: var(--gs-amber);
+  text-decoration: none;
+  letter-spacing: 0.06em;
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+}
+.gs-xfer-link:hover, .gs-xfer-link:focus-visible { text-decoration: underline; }
+@media (prefers-reduced-motion: reduce) {
+  .gs-result-art img { animation: none; }
+}
+.gs-xfer-cancel { border-color: var(--gs-rule-strong); color: var(--gs-muted); }

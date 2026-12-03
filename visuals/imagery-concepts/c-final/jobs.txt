@@ -1,0 +1,14 @@
+falkens-maze|a square maze seen from above
+blackjack|an ace and a king playing card
+gin-rummy|a fanned hand of seven playing cards
+hearts|the queen of spades playing card with small hearts around it
+bridge|four hands of playing cards around a square card table seen from above
+checkers|a checkerboard with round checker pieces in perspective
+chess|a chess king and a chess knight
+poker|five playing cards and a stack of poker chips
+fighter-combat|two 1970s fighter jets in a dogfight
+guerrilla-engagement|a jungle river with a patrol boat and a helicopter
+desert-warfare|two tanks crossing desert sand dunes
+air-to-ground|a 1970s attack jet flying low over a bridge
+theaterwide-tactical|a topographic battle map with unit symbols and arrows
+theaterwide-biochem|a gas mask on a table
