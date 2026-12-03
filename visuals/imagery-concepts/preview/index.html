@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WarGames game imagery</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Special+Elite&display=swap" rel="stylesheet">
+<style>
+/* VOICE: the site's own WOPR terminal, deadpan, 1983.
+   IDEA: each frame is a real end screen from greetingsprofessorfalken.net, mocked at true proportions.
+   PICTURE: the Codex concept images, composited under the site's actual result card.
+   COLOUR and TYPE: the site palette (phosphor blue, amber, red on near-black), VT323; Special Elite only inside the dossier.
+   LAYOUT: one band per direction, two frames side by side, endings compared in a row of three. */
+@font-face{font-family:VT323;src:url(vt323.woff2) format("woff2");font-display:swap}
+:root{color-scheme:dark;--bg:#03070f;--ink:#d9ecff;--mine:#6cb6ff;--amber:#ffb84d;--red:#ff5c5c;--muted:#8ba9c6;--rule:rgba(108,182,255,.3)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:radial-gradient(ellipse at 50% 0,#0a1a33 0,var(--bg) 900px) var(--bg);color:var(--ink);font:17px/1.5 VT323,ui-monospace,monospace;overflow-x:clip}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px);max-width:1400px;margin:0 auto}
+h1{font-size:clamp(34px,5vw,52px);line-height:1.05;margin:0 0 10px;color:var(--amber);font-weight:400;text-wrap:balance}
+h2{font-size:clamp(28px,3.4vw,38px);line-height:1.05;margin:0 0 6px;color:var(--mine);font-weight:400}
+p{margin:0 0 10px;max-width:70ch;font-size:19px}
+.lede{color:var(--muted)}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,520px),1fr));gap:22px;margin-top:20px}
+.row.three{grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr))}
+figure{margin:0}
+figcaption{color:var(--muted);font-size:17px;margin-top:8px}
+figcaption b{color:var(--ink);font-weight:400}
+.notes{margin-top:16px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:8px 28px;font-size:18px}
+.notes div::before{content:"> ";color:var(--amber)}
+hr{border:0;border-top:1px solid var(--rule);margin:0 max(5vw,16px)}
+
+/* a frame = one end screen */
+.f{position:relative;aspect-ratio:16/9;overflow:hidden;border:1px solid var(--rule);background:#000;container-type:inline-size;font-size:clamp(12px,2.3cqw,20px)}
+.f>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.f .shade{position:absolute;inset:0;background:linear-gradient(90deg,rgba(3,7,15,.95) 0,rgba(3,7,15,.75) 38%,rgba(3,7,15,.05) 75%)}
+.card{position:absolute;left:5%;top:50%;transform:translateY(-50%);width:min(46%,420px);border:1px solid var(--amber);background:rgba(8,20,40,.82);padding:1em 1.1em;display:flex;flex-direction:column;gap:.45em}
+.card.lose{border-color:var(--red)}
+.head{font-size:1.75em;letter-spacing:.1em;color:var(--amber);line-height:1}
+.lose .head{color:var(--red)}
+.reason{color:var(--mine)}
+.met{display:flex;gap:1.2em;color:var(--muted);font-size:.85em}.met b{display:block;color:var(--ink);font-weight:400;font-size:1.15em}
+.acts{display:flex;flex-wrap:wrap;gap:.5em;margin-top:.2em}
+.btn{border:1px solid var(--mine);color:var(--mine);padding:.3em .7em;text-decoration:none;white-space:nowrap;font:inherit;background:none}
+.btn.on{background:var(--mine);color:#03070f}
+.btn.q{border-color:var(--rule);color:var(--muted)}
+.wopr{margin-top:.5em;border-top:1px solid var(--rule);padding-top:.6em}
+.wopr .say{color:var(--ink);letter-spacing:.08em}
+.go{display:block;margin-top:.45em;border:1px solid var(--amber);color:var(--amber);padding:.45em .7em;text-decoration:none;letter-spacing:.06em}
+.go:hover,.go:focus-visible{background:var(--amber);color:#03070f}
+.cur::after{content:"_";animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+.green2blue{filter:hue-rotate(95deg) saturate(.8)}
+
+/* during play: backdrop dimmed to 18% */
+.play>img{opacity:.18}
+.board{position:absolute;inset:7% 5%;display:grid;grid-template-columns:2fr 1fr;gap:3%}
+.panel{border:1px solid var(--rule);background:rgba(8,20,40,.55);padding:.8em}
+.lbl{color:var(--muted);font-size:.8em;letter-spacing:.1em}
+.cards{display:flex;gap:.5em;margin:.4em 0 1em}
+.c{width:3.2em;height:4.4em;border:1px solid var(--mine);background:#071328;display:grid;place-items:center;font-size:1.1em;line-height:1}
+.c.r{color:var(--red)}
+
+/* B: dossier */
+.dos{aspect-ratio:3/2}
+.dos .type{position:absolute;font-family:"Special Elite",VT323,monospace;color:#2a2116;line-height:1.35;font-size:.8em}
+.dos .type h3{margin:0 0 .3em;font-weight:400;font-size:1.3em;letter-spacing:.05em}
+.stamp{position:absolute;border:.18em solid #b3261e;color:#b3261e;font-family:"Special Elite",monospace;font-size:1.7em;padding:.05em .4em;transform:rotate(-9deg);letter-spacing:.12em;opacity:.85;mix-blend-mode:multiply}
+.slip{position:absolute;background:#f1ead8;color:#2a2116;font-family:"Special Elite",monospace;padding:.5em .8em;box-shadow:0 .2em .6em rgba(0,0,0,.45);transform:rotate(2deg);text-decoration:none;font-size:.9em;line-height:1.3}
+.slip b{color:#b3261e;font-weight:400}
+.slip:hover,.slip:focus-visible{outline:2px solid var(--amber)}
+
+/* C: vector */
+.vec>img{object-fit:contain;object-position:right center;left:auto;right:0;width:62%}
+.vec .card{border-color:var(--mine);box-shadow:0 0 1.2em rgba(108,182,255,.25)}
+
+.three .f{aspect-ratio:4/3}
+.play{max-width:720px}
+/* ending 2: countdown */
+.xfer{position:absolute;inset:0;background:rgba(3,7,15,.86);display:grid;place-content:center;text-align:center;gap:.6em;padding:5%}
+.xfer .big{font-size:1.5em;color:var(--amber);letter-spacing:.08em;line-height:1.1}
+.xfer .n{font-size:2.6em;color:var(--ink);line-height:1}
+.xfer .acts{justify-content:center}
+
+@media(max-width:600px){
+  .f:not(.dos){aspect-ratio:auto;min-height:420px;font-size:15px}
+  .f .shade{background:linear-gradient(0deg,rgba(3,7,15,.97) 0,rgba(3,7,15,.8) 55%,rgba(3,7,15,.1) 100%)}
+  .card{left:4%;right:4%;top:auto;bottom:4%;transform:none;width:auto}
+  .vec>img{width:100%;height:45%;object-position:center top}
+  .board{grid-template-columns:1fr}
+  .dos{font-size:9px}
+}
+@media(prefers-reduced-motion:reduce){.cur::after{animation:none}}
+a:focus-visible,button:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+</style>
+</head>
+<body>
+
+<header class="band">
+  <h1>Imagery and endings for the LIST GAMES</h1>
+  <p>Each frame mocks an end screen on greetingsprofessorfalken.net using the site's real colours, type and result card. All six images are first-pass Codex generations from one-line prompts, shown here without retouching. Every "Bond Bell &amp; Co." link opens bondbellandco.com.</p>
+  <p class="lede">Shown on two games, Blackjack (a card game) and Fighter Combat (a war game), so each direction is tested on both kinds of game.</p>
+</header>
+<hr>
+
+<section class="band" id="a">
+  <h2>A. Situation Room plates</h2>
+  <p>Dark, photo-real film stills in the same style as the hero and menu art. Dimmed to about 18% behind the board during play, then at full strength on the end screen and as the game's tile in LIST GAMES.</p>
+  <div class="row">
+    <figure>
+      <div class="f"><img src="img/a-blackjack.jpg" alt="Empty blackjack table under a single cold blue lamp"><div class="shade"></div>
+        <div class="card"><div class="head">YOU WIN</div><div class="reason">$100 BECAME $210 IN 23 HANDS.</div>
+          <div class="met"><span>HANDS<b>23</b></span><span>W-L-P<b>13-8-2</b></span><span>BEST<b>$210</b></span></div>
+          <div class="acts"><span class="btn on">NEW SESSION</span><span class="btn q">EXIT TO GAMES</span></div></div></div>
+      <figcaption><b>Blackjack, win.</b> Fits the existing art closely. The empty table works well as a backdrop.</figcaption>
+    </figure>
+    <figure>
+      <div class="f"><img class="green2blue" src="img/a-fighter.jpg" alt="Radar scope glowing in a dark control room"><div class="shade"></div>
+        <div class="card lose"><div class="head">SHOT DOWN</div><div class="reason">BANDIT GAINED YOUR SIX ON TURN 9.</div>
+          <div class="met"><span>TURNS<b>9</b></span><span>HITS<b>2</b></span><span>RECORD<b>4-3</b></span></div>
+          <div class="acts"><span class="btn on">FLY AGAIN</span><span class="btn q">EXIT TO GAMES</span></div></div></div>
+      <figcaption><b>Fighter Combat, loss.</b> Codex rendered this one green, so it's tinted blue here. The final version would be generated in blue.</figcaption>
+    </figure>
+  </div>
+  <div class="row" style="grid-template-columns:minmax(0,720px)">
+    <figure>
+      <div class="f play"><img src="img/a-blackjack.jpg" alt="">
+        <div class="board"><div class="panel"><div class="lbl">DEALER</div><div class="cards"><div class="c">6<br>&#9824;</div><div class="c">&#9608;</div></div><div class="lbl">YOU</div><div class="cards"><div class="c r">6<br>&#9829;</div><div class="c">7<br>&#9827;</div></div></div>
+        <div class="panel"><div class="lbl">YOUR DECISION</div><div class="acts" style="margin-top:.6em"><span class="btn on">HIT</span><span class="btn">STAND</span><span class="btn">DOUBLE</span></div></div></div></div>
+      <figcaption><b>During play.</b> At 18% the plate adds depth without competing with the cards.</figcaption>
+    </figure>
+  </div>
+</section>
+<hr>
+
+<section class="band" id="b">
+  <h2>B. Declassified dossier</h2>
+  <p>Each game is a 1983 case file. At the end it gets stamped ARCHIVED, and a routing slip sends the player on to Bond Bell &amp; Co. The handoff becomes part of the story.</p>
+  <div class="row">
+    <figure>
+      <div class="f dos"><img src="img/b-blackjack.jpg" alt="Manila folder with a clipped photo of an ace and king">
+        <div class="type" style="left:13%;top:58%;width:40%"><h3>FILE 0447 / BLACK JACK</h3>SUBJECT: PLAYER<br>RESULT: $100 TO $210, 23 HANDS<br>ASSESSMENT: LUCKY.</div>
+        <div class="stamp" style="left:60%;top:30%">ARCHIVED</div>
+        <a class="slip" style="right:12%;bottom:11%" href="https://bondbellandco.com" target="_blank" rel="noopener">ROUTED TO:<br><b>BOND BELL &amp; CO.</b> &rarr;</a></div>
+      <figcaption><b>Blackjack, win.</b> Very different from the terminal look, and the stamp and slip give the ending a payoff.</figcaption>
+    </figure>
+    <figure>
+      <div class="f dos"><img src="img/b-fighter.jpg" alt="Manila folder with a clipped photo of a fighter jet">
+        <div class="type" style="left:58%;top:14%;width:29%"><h3>FILE 0912 / FIGHTER COMBAT</h3>PILOT: PLAYER<br>OUTCOME: SHOT DOWN, TURN 9<br>RECORD: 4-3</div>
+        <div class="stamp" style="left:14%;top:66%">ARCHIVED</div>
+        <a class="slip" style="right:12%;bottom:12%" href="https://bondbellandco.com" target="_blank" rel="noopener">ROUTED TO:<br><b>BOND BELL &amp; CO.</b> &rarr;</a></div>
+      <figcaption><b>Fighter Combat, loss.</b> The photo shows a recognisable real Navy jet. Final versions would use generic aircraft.</figcaption>
+    </figure>
+  </div>
+</section>
+<hr>
+
+<section class="band" id="c">
+  <h2>C. Glowing vector line art</h2>
+  <p>Single-colour line drawings like the NORAD big board. Matches the terminal UI exactly and is the lightest option.</p>
+  <div class="row">
+    <figure>
+      <div class="f vec"><img src="img/c-blackjack.jpg" alt="Ace and king drawn in glowing blue lines">
+        <div class="card"><div class="head">YOU WIN</div><div class="reason">$100 BECAME $210 IN 23 HANDS.</div>
+          <div class="met"><span>HANDS<b>23</b></span><span>W-L-P<b>13-8-2</b></span></div>
+          <div class="acts"><span class="btn on">NEW SESSION</span><span class="btn q">EXIT TO GAMES</span></div></div></div>
+      <figcaption><b>Blackjack, win.</b> Reads more like a Vegas neon sign than a 1983 terminal. A final version would use thinner, plotter-style lines.</figcaption>
+    </figure>
+    <figure>
+      <div class="f vec"><img src="img/c-fighter.jpg" alt="Two jets drawn in glowing blue lines">
+        <div class="card lose" style="border-color:var(--red)"><div class="head">SHOT DOWN</div><div class="reason">BANDIT GAINED YOUR SIX ON TURN 9.</div>
+          <div class="met"><span>TURNS<b>9</b></span><span>RECORD<b>4-3</b></span></div>
+          <div class="acts"><span class="btn on">FLY AGAIN</span><span class="btn q">EXIT TO GAMES</span></div></div></div>
+      <figcaption><b>Fighter Combat, loss.</b> Good motion, but these are modern stealth jets, wrong for 1983. That's fixable.</figcaption>
+    </figure>
+  </div>
+</section>
+<hr>
+
+<section class="band" id="endings">
+  <h2>Endings: how each game leads to bondbellandco.com</h2>
+  <p>All three are shown on plate A. In every option, NEW SESSION and EXIT stay, so players can still replay.</p>
+  <div class="row three">
+    <figure>
+      <div class="f"><img src="img/a-blackjack.jpg" alt=""><div class="shade"></div>
+        <div class="card" style="width:min(62%,440px);font-size:.82em"><div class="head">YOU WIN</div>
+          <div class="acts"><span class="btn on">NEW SESSION</span><span class="btn q">EXIT</span></div>
+          <div class="wopr"><div class="say cur">A STRANGE GAME.</div>
+          <a class="go" href="https://bondbellandco.com" target="_blank" rel="noopener">THE ONLY WINNING MOVE IS &rarr; BOND BELL &amp; CO.</a></div></div></div>
+      <figcaption><b>1. WOPR's closing line</b> (recommended). WOPR types its line after the result, then the amber button appears. Every game gets the same line, which makes it a signature.</figcaption>
+    </figure>
+    <figure>
+      <div class="f"><img src="img/a-blackjack.jpg" alt=""><div class="shade"></div>
+        <div class="xfer"><div class="lbl">GAME OVER. YOU WIN, $210.</div><div class="big">CONNECTION TRANSFERRING TO<br>BOND BELL &amp; CO.</div><div class="n" id="cd">10</div>
+          <div class="acts"><button class="btn q" id="cancel" type="button">CANCEL</button><span class="btn on">NEW SESSION</span></div></div></div>
+      <figcaption><b>2. Countdown redirect.</b> Sends the player over automatically after 10 seconds. It gets the most clicks through but gets in the way of replaying. (This preview just loops the countdown and doesn't redirect.)</figcaption>
+    </figure>
+    <figure>
+      <div class="f"><img src="img/a-blackjack.jpg" alt=""><div class="shade"></div>
+        <div class="card" style="width:min(62%,440px)"><div class="head">YOU WIN</div><div class="reason">$100 BECAME $210.</div>
+          <div class="acts"><span class="btn on">NEW SESSION</span><span class="btn q">EXIT</span><a class="btn q" href="https://bondbellandco.com" target="_blank" rel="noopener">BOND BELL &amp; CO. &rarr;</a></div></div></div>
+      <figcaption><b>3. Plain button.</b> A quiet link in the action row. Easy to miss.</figcaption>
+    </figure>
+  </div>
+  <div class="notes">
+    <div>Links go to the bondbellandco.com home page, never to its hidden arcade.</div>
+    <div>Final art: 14 games plus one for Global Thermonuclear War, 2 to 3 options each, picked at full size.</div>
+    <div>Wins and losses could each get their own variant of the plate (for example, a lamp on versus a lamp off).</div>
+  </div>
+</section>
+
+<script>
+{
+  const el=document.getElementById('cd'),btn=document.getElementById('cancel');let n=10,on=true;
+  const t=setInterval(()=>{if(!on)return;n=n<=1?10:n-1;el.textContent=n},1000);
+  btn.addEventListener('click',()=>{on=!on;btn.textContent=on?'CANCEL':'RESUME PREVIEW';el.textContent=on?n:'CANCELLED'});
+}
+</script>
+</body>
+</html>
