@@ -6,8 +6,9 @@
 // instant and onComplete still fires exactly once.
 import { useCallback, useEffect, useRef, useState } from 'react'
 
-/** Per-character reveal interval, in the 20 to 45 ms band. */
-export const CHAR_INTERVAL_MS = 30
+/** Per-character reveal interval: 300 baud (10 bits a character, 30 cps),
+ *  the rate WOPR's line delivered in 1983. Matches TERMINAL_CPS in WarGamesGame. */
+export const CHAR_INTERVAL_MS = Math.round(1000 / 30)
 
 export interface TypeInOptions {
   readonly text: string

@@ -4,10 +4,11 @@
 // open-ended Cold War command game (gtw/) -> when the player finally loses,
 // WOPR runs every scenario and learns futility -> THE ONLY WINNING MOVE IS NOT
 // TO PLAY -> a nice game of chess.
-import { useEffect, useMemo, useRef, useState } from 'react'
-import type { ReactNode } from 'react'
+import { Children, cloneElement, isValidElement, useEffect, useMemo, useRef, useState } from 'react'
+import type { CSSProperties, ReactElement, ReactNode } from 'react'
 import { bootApp } from '../boot'
 import { gameFor } from './games/registry'
+import { TransferCountdown } from './games/ui/GameShell'
 import './game.css'
 import { beep, chime, ctx, enableSound, muteSound, saveSoundPref, soundPref, startAudio, thud } from './sound'
 import { setMachineRoomLevel } from './machineRoom'
@@ -26,9 +27,55 @@ interface Seg {
 }
 type Script = readonly Seg[]
 
+/** 300 baud at 10 bits a character: the rate WOPR's line actually delivered in
+ *  1983. Every machine-typed line uses it; a few dramatic lines run slower. */
+const BAUD = 300
+export const TERMINAL_CPS = BAUD / 10
+/** A newline's worth of pause between printed lines. */
+const LINE_GAP_S = 1 / TERMINAL_CPS
+
+function textOf(n: ReactNode): string {
+  if (n == null || typeof n === 'boolean') return ''
+  if (typeof n === 'string' || typeof n === 'number') return String(n)
+  if (Array.isArray(n)) return n.map(textOf).join('')
+  if (isValidElement(n)) return textOf((n.props as { children?: ReactNode }).children)
+  return ''
+}
+
+type Line = ReactElement<{ className?: string; style?: CSSProperties }>
+
+/** Prints option lines one after another at terminal speed: each line is
+ *  revealed character by character (a stepped clip over monospace text, see
+ *  .wg-typed), starting when the line above has finished. */
+function PrintLines({ children, className, ...rest }: { children: ReactNode; className?: string; 'data-testid'?: string }) {
+  // A line takes clicks only once it has printed (see .wg-typed): a click on a
+  // half-clipped line would otherwise fall through to the background.
+  const [printed, setPrinted] = useState<ReadonlySet<number>>(() => new Set())
+  let t = 0
+  const lines = Children.toArray(children).map((c, i) => {
+    if (!isValidElement(c)) return c
+    const el = c as Line
+    const n = Math.max(1, textOf(el).length)
+    const dur = n / TERMINAL_CPS
+    const style = { ...el.props.style, '--n': n, '--d': `${t.toFixed(3)}s`, '--t': `${dur.toFixed(3)}s` } as CSSProperties
+    t += dur + LINE_GAP_S
+    const done = printed.has(i) ? ' wg-printed' : ''
+    return cloneElement(el as ReactElement<{ className?: string; style?: CSSProperties; onAnimationEnd?: () => void }>, {
+      style,
+      className: `${el.props.className ?? ''} wg-typed${done}`.trim(),
+      onAnimationEnd: () => setPrinted((p) => (p.has(i) ? p : new Set(p).add(i))),
+    })
+  })
+  return (
+    <div className={className} {...rest}>
+      {lines}
+    </div>
+  )
+}
+
 function Typer({
   script,
-  cps = 42,
+  cps = TERMINAL_CPS,
   onDone,
   tick = true,
 }: {
@@ -89,7 +136,7 @@ function Typer({
 const seg = (text: string, cls?: string): Seg => ({ text, cls })
 
 const BOOT: Script = [
-  seg('CONNECTING 1200 BAUD...\n', 'wg-dim'),
+  seg('CONNECTING 300 BAUD...\n', 'wg-dim'),
   seg('CARRIER DETECTED\n', 'wg-dim'),
   seg('@LOGON\n'),
   seg('WOPR CPU PENTAGON STRATEGIC AIR COMMAND\n', 'wg-dim'),
@@ -394,7 +441,7 @@ function Screen({
     <div className="wg-screen" data-testid="screen">
       <div className="wg-out">
         {stage === 'boot' && (
-          <Typer script={BOOT} cps={90} onDone={() => onStage('greeting')} />
+          <Typer script={BOOT} onDone={() => onStage('greeting')} />
         )}
         {stage === 'greeting' && <Greeting onDone={() => onStage('menu')} />}
         {stage === 'menu' && (
@@ -420,11 +467,11 @@ function Greeting({ onDone }: { onDone: () => void }) {
     <>
       <Typer script={GREETING} cps={22} onDone={() => setDone(true)} />
       {done && (
-        <div className="wg-opts">
+        <PrintLines className="wg-opts">
           <button className="wg-opt" onClick={onDone} autoFocus>
             &gt; LIST GAMES
           </button>
-        </div>
+        </PrintLines>
       )}
     </>
   )
@@ -436,12 +483,11 @@ function Menu({ onPick }: { onPick: (g: string) => void }) {
     <>
       <Typer
         script={[seg('LIST GAMES\n\n', 'wg-dim')]}
-        cps={120}
         onDone={() => setReady(true)}
         tick={false}
       />
       {ready && (
-        <div className="wg-opts" data-testid="games">
+        <PrintLines className="wg-opts" data-testid="games">
           {GAMES.map((g) => (
             <button
               key={g}
@@ -461,7 +507,7 @@ function Menu({ onPick }: { onPick: (g: string) => void }) {
           <div className="wg-hint">
             PICK A GAME. (THE INTERESTING ONE IS AT THE BOTTOM.)
           </div>
-        </div>
+        </PrintLines>
       )}
     </>
   )
@@ -473,18 +519,17 @@ function Chess({ onLater, onChess }: { onLater: () => void; onChess: () => void 
     <>
       <Typer
         script={[seg("WOULDN'T YOU PREFER A GOOD GAME OF CHESS?\n")]}
-        cps={28}
         onDone={() => setDone(true)}
       />
       {done && (
-        <div className="wg-opts">
+        <PrintLines className="wg-opts">
           <button className="wg-opt" onClick={onChess} autoFocus>
             &gt; YES. LET US PLAY CHESS.
           </button>
           <button className="wg-opt wg-amber" onClick={onLater}>
             &gt; LATER. LET US PLAY GLOBAL THERMONUCLEAR WAR.
           </button>
-        </div>
+        </PrintLines>
       )}
     </>
   )
@@ -502,11 +547,10 @@ function SidePick({ onPick }: { onPick: (s: 'US' | 'SU' | 'resume') => void }) {
           seg('  1.  UNITED STATES\n', 'wg-dim'),
           seg('  2.  SOVIET UNION\n', 'wg-dim'),
         ]}
-        cps={48}
         onDone={() => setDone(true)}
       />
       {done && (
-        <div className="wg-opts">
+        <PrintLines className="wg-opts">
           {saved && (
             <button className="wg-opt wg-amber" onClick={() => onPick('resume')} autoFocus>
               &gt; RESUME COMMAND: {sideName(saved.player)}, {dateLabel(saved)}
@@ -518,7 +562,7 @@ function SidePick({ onPick }: { onPick: (s: 'US' | 'SU' | 'resume') => void }) {
           <button className="wg-opt" onClick={() => onPick('SU')}>
             &gt; SOVIET UNION{saved ? ' (NEW GAME)' : ''}
           </button>
-        </div>
+        </PrintLines>
       )}
     </>
   )
@@ -535,11 +579,12 @@ function Learn({ onDone }: { onDone: () => void }) {
   const [count, setCount] = useState(0)
   const [log, setLog] = useState<string[]>([])
   const [line, setLine] = useState(false)
-  const started = useRef(false)
+  // onDone arrives as a fresh arrow each parent render; read it through a ref so
+  // the run starts once per mount (and restarts cleanly under StrictMode).
+  const onDoneRef = useRef(onDone)
+  onDoneRef.current = onDone
 
   useEffect(() => {
-    if (started.current) return
-    started.current = true
     let n = 0
     let delay = 150
     let stop = false
@@ -561,7 +606,7 @@ function Learn({ onDone }: { onDone: () => void }) {
       if (n >= 42) {
         setLine(true)
         thud()
-        timers.push(setTimeout(onDone, 4200))
+        timers.push(setTimeout(() => onDoneRef.current(), 4200))
         return
       }
       delay = Math.max(16, delay * 0.9)
@@ -572,7 +617,7 @@ function Learn({ onDone }: { onDone: () => void }) {
       stop = true
       timers.forEach(clearTimeout)
     }
-  }, [onDone])
+  }, [])
 
   return (
     <>
@@ -617,10 +662,15 @@ function Ending({ onAgain }: { onAgain: () => void }) {
         onDone={() => setDone(true)}
       />
       {done && (
-        <div className="wg-opts">
+        <PrintLines className="wg-opts">
           <button className="wg-opt" onClick={onAgain} autoFocus>
             &gt; SHALL WE PLAY A GAME?
           </button>
+        </PrintLines>
+      )}
+      {done && (
+        <div className="gs-xfer-host" data-testid="gtw-transfer">
+          <TransferCountdown />
         </div>
       )}
     </>

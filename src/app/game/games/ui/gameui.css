@@ -3,7 +3,8 @@
    Crisp rules, numbers and card ranks; a small halo only on headings and
    alerts. Design: docs/games-design-review.md (ChatGPT). */
 
-.wg-screen.gs-shell {
+.wg-screen.gs-shell,
+.gs-xfer-host {
   --gs-mine: var(--glyph, #6cb6ff);
   --gs-them: var(--red, #ff5c5c);
   --gs-amber: var(--amber, #ffb84d);
@@ -1083,3 +1084,16 @@ button.gs-card.is-selected:hover {
   .gs-result-art img { animation: none; }
 }
 .gs-xfer-cancel { border-color: var(--gs-rule-strong); color: var(--gs-muted); }
+
+/* The same transfer at the end of GLOBAL THERMONUCLEAR WAR (WarGamesGame Ending). */
+.gs-xfer-host {
+  max-width: 460px;
+  margin-top: 1.2rem;
+}
+.gs-xfer-host .gs-btn {
+  font: inherit;
+  min-height: 44px;
+  padding: 8px 14px;
+  background: transparent;
+  cursor: pointer;
+}

@@ -45,7 +45,11 @@ import { beep, chime, siren, thud } from '../sound'
 import './gtw.css'
 
 /** Game minutes per real second at 1x. */
-const GAME_PER_SEC = 1.2
+// 1983 pacing: the crisis clock runs at half its old rate (an ICBM takes about
+// 50 s of real time at 1X), and the display re-plots in steps a few times a
+// second like a vector board on period hardware, not at 60 fps.
+const GAME_PER_SEC = 0.6
+const REDRAW_MS = 250
 const RAIL_MIN_GUTTER = 168
 
 export function loadSavedGame(): GState | null {
@@ -130,15 +134,22 @@ export function GlobalThermonuclearWar({ start, onDone, onExit }: GtwProps) {
     let raf = 0
     let last = performance.now()
     let lastSave = last
+    let lastDraw = last
     const tick = (now: number): void => {
       const dt = Math.min(0.25, (now - last) / 1000)
       last = now
+      const phaseBefore = s.phase
+      const logBefore = s.log.length
       step(s, dt * GAME_PER_SEC * speed)
       if (now - lastSave > 2000) {
         saveGame(s)
         lastSave = now
       }
-      redraw()
+      // Re-plot on the old machine's cadence, but never sit on a new event.
+      if (now - lastDraw >= REDRAW_MS || s.phase !== phaseBefore || s.log.length !== logBefore) {
+        lastDraw = now
+        redraw()
+      }
       if (s.phase === 'crisis') raf = requestAnimationFrame(tick)
       else saveGame(s)
     }

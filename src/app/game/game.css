@@ -221,6 +221,7 @@ body,
   outline: none;
 }
 .wg-hint {
+  width: fit-content;
   margin-top: 1.2rem;
   color: var(--dim);
   font-size: 0.8em;
@@ -428,4 +429,23 @@ body,
 }
 .wg-hero.pushing .wg-hero-sound {
   visibility: hidden;
+}
+
+/* ---- Terminal print: option lines type on at 300 baud (PrintLines). ----
+   Monospace text in a fit-content box, so a clip stepped once per character
+   reveals exactly one glyph per step. */
+.wg-typed {
+  /* backwards fill: hidden until the line starts; once it ends the element
+     falls back to its unclipped self (no reliance on the last step's rounding). */
+  animation: wg-type var(--t, 0.5s) steps(var(--n, 10), end) var(--d, 0s) backwards;
+}
+@keyframes wg-type {
+  from { clip-path: inset(0 100% 0 0); }
+  to { clip-path: inset(0 0 0 0); }
+}
+.wg-typed:not(.wg-printed) {
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .wg-typed { animation: none; pointer-events: auto; }
 }

@@ -38,3 +38,17 @@ test('CANCEL keeps the player on the result', async ({ page }) => {
   await expect(page.getByTestId('transfer-link')).toBeVisible()
   expect(page.url()).not.toContain('bondbellandco')
 })
+
+test('GLOBAL THERMONUCLEAR WAR keeps its ending, then transfers', async ({ page }) => {
+  test.setTimeout(120_000)
+  await page.route('https://bondbellandco.com/**', (r) =>
+    r.fulfill({ body: '<h1>BOND BELL STUB</h1>', contentType: 'text/html' }),
+  )
+  await page.goto('./?stage=learn&transfer=on')
+  // The film ending plays out in full first.
+  await expect(page.getByText('THE ONLY WINNING MOVE IS NOT TO PLAY.')).toBeVisible({ timeout: 30_000 })
+  await expect(page.getByText('HOW ABOUT A NICE GAME OF CHESS?')).toBeVisible({ timeout: 30_000 })
+  await expect(page.getByRole('button', { name: /SHALL WE PLAY A GAME/ })).toBeVisible()
+  await expect(page.getByTestId('gtw-transfer')).toBeVisible()
+  await page.waitForURL('https://bondbellandco.com/**', { timeout: 15_000 })
+})
