@@ -27,10 +27,10 @@ interface Seg {
 }
 type Script = readonly Seg[]
 
-/** 300 baud at 10 bits a character: the rate WOPR's line actually delivered in
- *  1983. Every machine-typed line uses it; a few dramatic lines run slower. */
-const BAUD = 300
-export const TERMINAL_CPS = BAUD / 10
+/** WOPR's print rate: a little under the 30 cps a 300-baud line carried in 1983,
+ *  so the text lands at a readable, deliberate pace. Every machine-typed line
+ *  uses it; a few dramatic lines run slower still. */
+export const TERMINAL_CPS = 22
 /** A newline's worth of pause between printed lines. */
 const LINE_GAP_S = 1 / TERMINAL_CPS
 
@@ -176,8 +176,8 @@ const WOPR_LAMPS: ReadonlyArray<{ c: string; d: string; t: string; on: boolean }
     const r = (i * 2654435761) >>> 0 // a cheap stable hash per index
     return {
       c: LAMP_COLORS[r % LAMP_COLORS.length]!,
-      d: `${((r >> 4) % 220) / 100}s`,
-      t: `${0.4 + ((r >> 8) % 160) / 100}s`,
+      d: `${((r >> 4) % 440) / 100}s`,
+      t: `${0.9 + ((r >> 8) % 300) / 100}s`,
       on: (r >> 3) % 3 !== 0,
     }
   })
@@ -465,7 +465,7 @@ function Greeting({ onDone }: { onDone: () => void }) {
   const [done, setDone] = useState(false)
   return (
     <>
-      <Typer script={GREETING} cps={22} onDone={() => setDone(true)} />
+      <Typer script={GREETING} cps={16} onDone={() => setDone(true)} />
       {done && (
         <PrintLines className="wg-opts">
           <button className="wg-opt" onClick={onDone} autoFocus>
@@ -644,7 +644,7 @@ function Learn({ onDone }: { onDone: () => void }) {
         <div className="wg-big wg-amber" style={{ marginTop: '0.8rem' }}>
           <Typer
             script={[seg('A STRANGE GAME.\nTHE ONLY WINNING MOVE IS NOT TO PLAY.')]}
-            cps={20}
+            cps={15}
           />
         </div>
       )}
@@ -658,7 +658,7 @@ function Ending({ onAgain }: { onAgain: () => void }) {
     <>
       <Typer
         script={[seg('\nHOW ABOUT A NICE GAME OF CHESS?\n', 'wg-big')]}
-        cps={24}
+        cps={18}
         onDone={() => setDone(true)}
       />
       {done && (

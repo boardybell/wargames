@@ -80,7 +80,7 @@ body,
   text-shadow: 0 0 10px var(--glyph);
   border: 1px solid var(--glyph);
   background: rgba(5, 10, 20, 0.55);
-  animation: wg-pulse 1.8s ease-in-out infinite;
+  animation: wg-pulse 3.2s ease-in-out infinite;
 }
 @keyframes wg-pulse {
   0%, 100% { opacity: 0.55; }
