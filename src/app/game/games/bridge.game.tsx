@@ -8,7 +8,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import type { GameEntry, GameProps } from './types'
 import { Action, ActionBar, GameReport, GameResult, GameShell, Panel } from './ui/GameShell'
 import { CardHand, CardTile, TrickTable, groupBySuit, type TrickSeat } from './ui/cards/CardTile'
-import { cue, fmtWLD, newSeed, useEventLog, useGameKeys, useGameRecords, usePhone, useTimers, type WLD } from './hooks'
+import { cue, secureInt, fmtWLD, newSeed, useEventLog, useGameKeys, useGameRecords, usePhone, useTimers, type WLD } from './hooks'
 import {
   SEAT_NAME,
   STRAIN_NAME,
@@ -38,7 +38,10 @@ const HOLD_MS = 1200
 const short = (c: Card): string => `${c.rank}${c.suit}`
 
 interface Deal {
+  /** Record id for this deal. */
   readonly seed: number
+  /** The four hands as dealt by a live shuffle; REPLAY DEAL keeps them. */
+  readonly hands: ReturnType<typeof deal>
   readonly no: number
   readonly attempt: number
 }
@@ -47,7 +50,7 @@ function BridgeGame({ onExit }: GameProps) {
   const rec = useGameRecords('bridge')
   const timers = useTimers()
   const log = useEventLog()
-  const [d, setD] = useState<Deal>(() => ({ seed: newSeed(), no: 1, attempt: 1 }))
+  const [d, setD] = useState<Deal>(() => ({ seed: newSeed(), hands: deal(secureInt), no: 1, attempt: 1 }))
   const [level, setLevel] = useState(3)
   const [strain, setStrain] = useState<Strain>('NT')
   const [ps, setPs] = useState<PlayState | null>(null)
@@ -55,7 +58,7 @@ function BridgeGame({ onExit }: GameProps) {
   const psRef = useRef(ps)
   psRef.current = ps
 
-  const hands = useMemo(() => deal(d.seed), [d.seed])
+  const hands = d.hands
   const phase: 'bid' | 'play' | 'done' = !ps ? 'bid' : isOver(ps) ? 'done' : 'play'
   const score = ps ? scoreContract(ps.level, ps.strain, ps.ns) : null
 
@@ -127,14 +130,14 @@ function BridgeGame({ onExit }: GameProps) {
   const newDeal = (): void => {
     timers.clear()
     setPs(null)
-    setD((x) => ({ seed: newSeed(), no: x.no + 1, attempt: 1 }))
+    setD((x) => ({ seed: newSeed(), hands: deal(secureInt), no: x.no + 1, attempt: 1 }))
   }
   const restart = (): void => {
     timers.clear()
     log.reset()
     setPs(null)
     setSession({ total: 0, deals: 0 })
-    setD({ seed: newSeed(), no: 1, attempt: 1 })
+    setD({ seed: newSeed(), hands: deal(secureInt), no: 1, attempt: 1 })
   }
 
   useGameKeys((k) => {

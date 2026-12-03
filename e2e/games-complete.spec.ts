@@ -175,11 +175,11 @@ const games: Record<string, { label: string; timeout?: number; drive: (page: Pag
     label: 'POKER',
     timeout: 600_000,
     drive: async (page) => {
-      // CLASSIC hands are endless by design (no stake); the session result is QUICK DRAW's.
-      await page.getByTestId('poker-mode').getByRole('button', { name: 'QUICK DRAW' }).click()
-      // Draw without holding, check, fold to any bet: the bankroll bleeds out.
-      await playOut(page, () => press(page, 'd', 'c', 'f', 'n'), 20_000)
-      await expect(page.getByTestId('poker-session')).toBeVisible()
+      // CLASSIC (the default) is a 10-hand match: draw without holding, next hand.
+      const hands = await playOut(page, () => press(page, 'd', 'n'), 2_000)
+      await expect(page.getByTestId('poker-match')).toBeVisible()
+      await expect(page.getByTestId('poker-match')).toContainText('10 HANDS PLAYED')
+      expect(hands).toBeGreaterThan(0)
     },
   },
   'fighter-combat': {
@@ -252,6 +252,19 @@ for (const [slug, g] of Object.entries(games)) {
     expect(errors).toEqual([])
   })
 }
+
+test('plays to the end: POKER (QUICK DRAW session)', async ({ page }) => {
+  test.setTimeout(600_000)
+  const errors = watchErrors(page)
+  await open(page, 'POKER')
+  await page.getByTestId('game-poker').waitFor()
+  await page.getByTestId('poker-mode').getByRole('button', { name: 'QUICK DRAW' }).click()
+  // Draw without holding, check, fold to any bet: the bankroll bleeds out.
+  await playOut(page, () => press(page, 'd', 'c', 'f', 'n'), 20_000)
+  await expect(page.getByTestId('poker-session')).toBeVisible()
+  await expect(page.getByTestId('transfer')).toBeVisible()
+  expect(errors).toEqual([])
+})
 
 test('plays to the end: GLOBAL THERMONUCLEAR WAR, then the ending and transfer', async ({ page }) => {
   test.setTimeout(600_000)

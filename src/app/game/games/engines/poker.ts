@@ -22,12 +22,17 @@ export const card = (s: string): Card => {
 }
 export const cards = (s: string): Card[] => s.split(/\s+/).filter(Boolean).map(card)
 
-export function shuffledDeck(seed: number): Card[] {
-  const r = makeRng(seed)
+/** A seed (repeatable deal, for tests and fixtures) or an index picker such as
+ *  hooks' secureInt (a live, cryptographically random shuffle). */
+export type DeckSource = number | ((n: number) => number)
+
+export function shuffledDeck(src: DeckSource): Card[] {
+  const r = typeof src === 'number' ? makeRng(src) : null
+  const pick = (n: number): number => (r ? Math.floor(r() * n) : (src as (n: number) => number)(n))
   const deck: Card[] = []
   for (const suit of SUITS) for (const rank of RANKS) deck.push({ rank, suit })
   for (let i = deck.length - 1; i > 0; i--) {
-    const j = Math.floor(r() * (i + 1))
+    const j = pick(i + 1)
     ;[deck[i], deck[j]] = [deck[j]!, deck[i]!]
   }
   return deck

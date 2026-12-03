@@ -7,7 +7,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { GameEntry, GameProps } from './types'
 import { Action, ActionBar, GameReport, GameResult, GameShell, Panel, Segmented } from './ui/GameShell'
 import { CardHand, CardTile } from './ui/cards/CardTile'
-import { cue, newSeed, useEventLog, useGameKeys, useGameRecords, usePhone, useTimers, fmtWLD, type WLD } from './hooks'
+import { cue, secureInt, newSeed, useEventLog, useGameKeys, useGameRecords, usePhone, useTimers, fmtWLD, type WLD } from './hooks'
 import {
   BOX_BONUS,
   GAME_BONUS,
@@ -99,7 +99,7 @@ function GinRummy({ onExit }: GameProps) {
   const [diff, setDiff] = useState<Difficulty>('standard')
   const [matchDiff, setMatchDiff] = useState<Difficulty>('standard')
   const [match, setMatch] = useState<MatchState>(newMatch)
-  const [hand, setHand] = useState<HandState>(() => deal(newSeed(), 'WOPR'))
+  const [hand, setHand] = useState<HandState>(() => deal(secureInt, 'WOPR'))
   const [sel, setSel] = useState<string | null>(null)
   const [lastAi, setLastAi] = useState<AiReport | null>(null)
   const [matchId, setMatchId] = useState(() => String(newSeed()))
@@ -198,7 +198,7 @@ function GinRummy({ onExit }: GameProps) {
     cue.card()
     setLastAi(null)
     log.push({ text: `HAND ${match.history.length + 1}. ${match.nextDealer === 'YOU' ? 'YOU DEAL' : 'WOPR DEALS'}.` })
-    commit(deal(newSeed(), match.nextDealer))
+    commit(deal(secureInt, match.nextDealer))
   }
   const newMatchNow = (): void => {
     timers.clear()
@@ -209,7 +209,7 @@ function GinRummy({ onExit }: GameProps) {
     setMatchId(String(newSeed()))
     setLastAi(null)
     setSel(null)
-    setHand(deal(newSeed(), 'WOPR'))
+    setHand(deal(secureInt, 'WOPR'))
   }
 
   useGameKeys((k) => {

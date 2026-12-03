@@ -1,4 +1,5 @@
-// POKER. Five-card draw against WOPR. CLASSIC: hold, draw once, showdown.
+// POKER. Five-card draw against WOPR. CLASSIC: hold, draw once, showdown; a
+// match is CLASSIC_HANDS hands, most hands won takes it.
 // QUICK DRAW: $5 ante each, then after the draw one capped $10 bet or check
 // and a call/fold reply; WOPR's replacement count is shown before you decide.
 // Rules live in engines/poker.ts. Design: docs/games-design-review.md §8.
@@ -6,7 +7,7 @@ import { useState, type ReactNode } from 'react'
 import type { GameEntry, GameProps } from './types'
 import { Action, ActionBar, GameReport, GameResult, GameShell, Panel, Segmented } from './ui/GameShell'
 import { CardHand, CardTile } from './ui/cards/CardTile'
-import { cue, fmtWLD, newSeed, rng, useEventLog, useGameKeys, useGameRecords, type WLD } from './hooks'
+import { cue, secureInt, fmtWLD, newSeed, rng, useEventLog, useGameKeys, useGameRecords, type WLD } from './hooks'
 import {
   ANTE,
   BET,
@@ -29,6 +30,8 @@ import {
 import './styles/poker.css'
 
 type Mode = 'classic' | 'quick'
+/** CLASSIC is played as a match of this many hands (it has no bankroll to run out). */
+export const CLASSIC_HANDS = 10
 const MODES = [
   { value: 'classic', label: 'CLASSIC' },
   { value: 'quick', label: 'QUICK DRAW' },
@@ -62,11 +65,16 @@ interface Session {
   readonly l: number
   readonly t: number
   readonly lastNet: number | null
+  /** CLASSIC match score, kept apart so QUICK DRAW hands never count toward it. */
+  readonly cw: number
+  readonly cl: number
+  readonly ct: number
 }
-const freshSession = (): Session => ({ bankroll: START_BANKROLL, w: 0, l: 0, t: 0, lastNet: null })
+const freshSession = (): Session => ({ bankroll: START_BANKROLL, w: 0, l: 0, t: 0, lastNet: null, cw: 0, cl: 0, ct: 0 })
+const classicPlayed = (s: Session): number => s.cw + s.cl + s.ct
 
 function dealHand(mode: Mode): Hand {
-  const deck = shuffledDeck(newSeed())
+  const deck = shuffledDeck(secureInt)
   const you = deck.splice(-5)
   const ai = deck.splice(-5)
   const ante = mode === 'quick' ? ANTE : 0
@@ -100,6 +108,9 @@ function Poker({ onExit }: GameProps) {
       l: session.l + (winner === 'wopr' ? 1 : 0),
       t: session.t + (winner === 'tie' ? 1 : 0),
       lastNet: h.mode === 'quick' ? net : null,
+      cw: session.cw + (h.mode === 'classic' && winner === 'you' ? 1 : 0),
+      cl: session.cl + (h.mode === 'classic' && winner === 'wopr' ? 1 : 0),
+      ct: session.ct + (h.mode === 'classic' && winner === 'tie' ? 1 : 0),
     }
     setSession(s2)
     if (h.mode === 'classic') rec.tally('classic', winner === 'you' ? 'win' : winner === 'wopr' ? 'lose' : 'draw')
@@ -186,10 +197,12 @@ function Poker({ onExit }: GameProps) {
     finish(hand, 'you-folded', 'wopr')
   }
 
-  const sessionOver = mode === 'quick' && hand.stage === 'done' && !canAfford(session.bankroll)
+  const quickOver = mode === 'quick' && hand.stage === 'done' && !canAfford(session.bankroll)
+  const matchOver = hand.mode === 'classic' && hand.stage === 'done' && classicPlayed(session) >= CLASSIC_HANDS
+  const sessionOver = quickOver || matchOver
   const nextHand = (): void => {
     if (hand.stage !== 'done') return cue.deny()
-    if (mode === 'quick' && !canAfford(session.bankroll)) return cue.deny()
+    if (sessionOver) return cue.deny()
     cue.card()
     setHeld(new Set())
     setHand(dealHand(mode))
@@ -249,7 +262,9 @@ function Poker({ onExit }: GameProps) {
         : hand.stage === 'respond'
           ? 'WOPR BETS: CALL OR FOLD'
           : sessionOver
-            ? 'SESSION OVER'
+            ? matchOver
+              ? 'MATCH OVER'
+              : 'SESSION OVER'
             : 'HAND SETTLED'
 
   const headline = !end
@@ -287,7 +302,25 @@ function Poker({ onExit }: GameProps) {
   )
 
   let side: ReactNode
-  if (sessionOver) {
+  if (matchOver) {
+    const { cw, cl, ct } = session
+    side = (
+      <>
+        <GameResult
+          outcome={cw > cl ? 'win' : cw < cl ? 'lose' : 'draw'}
+          headline={cw > cl ? 'MATCH WON' : cw < cl ? 'WOPR WINS THE MATCH' : 'MATCH DRAWN'}
+          reason={`${CLASSIC_HANDS} HANDS PLAYED. YOU WON ${cw}, WOPR WON ${cl}${ct ? `, ${ct} TIED` : ''}.`}
+          metrics={[{ label: 'W-L-T', value: `${cw}-${cl}-${ct}` }]}
+          testId="poker-match"
+        >
+          <Action variant="primary" onClick={newSession} testId="poker-again" autoFocus>
+            NEW MATCH
+          </Action>
+        </GameResult>
+        {outcomePanel}
+      </>
+    )
+  } else if (sessionOver) {
     side = (
       <>
         <GameResult
@@ -310,7 +343,7 @@ function Poker({ onExit }: GameProps) {
         {outcomePanel}
         <ActionBar>
           <Action variant="primary" onClick={nextHand} testId="poker-again" shortcut="N" autoFocus>
-            {mode === 'quick' ? `NEXT HAND · ANTE ${money(ANTE)}` : 'NEXT HAND'}
+            {mode === 'quick' ? `NEXT HAND · ANTE ${money(ANTE)}` : `NEXT HAND · ${classicPlayed(session) + 1} OF ${CLASSIC_HANDS}`}
           </Action>
         </ActionBar>
       </>
@@ -372,7 +405,8 @@ function Poker({ onExit }: GameProps) {
           { label: 'BEST', value: money(Math.max(rec.get<number>('bestBankroll', START_BANKROLL), session.bankroll)), tone: 'dim' as const },
         ]
       : [
-          { label: 'SESSION W-L-T', value: `${session.w}-${session.l}-${session.t}` },
+          { label: 'HAND', value: `${Math.min(classicPlayed(session) + (hand.stage === 'done' ? 0 : 1), CLASSIC_HANDS)}/${CLASSIC_HANDS}` },
+          { label: 'MATCH W-L-T', value: `${session.cw}-${session.cl}-${session.ct}` },
           { label: 'ALL TIME', value: fmtWLD(classicRec), tone: 'dim' as const },
         ]
 
@@ -385,7 +419,7 @@ function Poker({ onExit }: GameProps) {
       slug="poker"
       title="POKER"
       layout="table"
-      objective={mode === 'quick' ? `FIVE-CARD DRAW FOR STAKES. TURN ${money(START_BANKROLL)} INTO ${money(GOAL)}.` : 'FIVE-CARD DRAW. BEAT WOPR AT THE SHOWDOWN.'}
+      objective={mode === 'quick' ? `FIVE-CARD DRAW FOR STAKES. TURN ${money(START_BANKROLL)} INTO ${money(GOAL)}.` : `FIVE-CARD DRAW. WIN MORE OF ${CLASSIC_HANDS} HANDS THAN WOPR.`}
       phase={phase}
       metrics={metrics}
       toolbar={<Segmented<Mode> label="MODE" value={mode} options={MODES} onChange={changeMode} testId="poker-mode" />}
@@ -394,7 +428,7 @@ function Poker({ onExit }: GameProps) {
           <p>FIVE-CARD DRAW AGAINST WOPR. HOLD ANY CARDS, REPLACE THE REST ONCE, BEST HAND WINS. FRESH 52-CARD DECK EACH HAND.</p>
           <ul>
             <li>RANKS, LOW TO HIGH: HIGH CARD, PAIR, TWO PAIR, THREE OF A KIND, STRAIGHT (A-2-3-4-5 COUNTS FIVE HIGH), FLUSH, FULL HOUSE, FOUR OF A KIND, STRAIGHT FLUSH. EQUAL CATEGORIES ARE DECIDED BY RANK, THEN KICKERS. SUITS NEVER BREAK TIES.</li>
-            <li>CLASSIC: NO STAKES. A TIE IS A TIED HAND.</li>
+            <li>CLASSIC: NO STAKES. A MATCH IS {CLASSIC_HANDS} HANDS; WIN MORE THAN WOPR TO TAKE IT. A TIE IS A TIED HAND.</li>
             <li>QUICK DRAW: {money(START_BANKROLL)} BANKROLL, {money(ANTE)} ANTE EACH. NO BETTING BEFORE THE DRAW. AFTER IT YOU SEE HOW MANY CARDS WOPR DREW, THEN BET {money(BET)} OR CHECK. IF YOU BET, WOPR CALLS OR FOLDS. IF YOU CHECK, WOPR MAY BET {money(BET)} AND YOU CALL OR FOLD. ONE BET PER HAND, NO RAISES. TIES SPLIT THE POT.</li>
             <li>A QUICK DRAW HAND IS DEALT ONLY WHILE YOUR BANKROLL COVERS ANTE PLUS ONE BET ({money(FLOOR)}); BELOW THAT THE SESSION IS OVER.</li>
             <li>WOPR KEEPS ANY STRAIGHT OR BETTER WHOLE, KEEPS PAIRS AND TRIPS, THEN DRAWS TO FOUR-CARD FLUSHES AND STRAIGHTS. IT BETS ON ITS OWN HAND AND YOUR DRAW COUNT ONLY, AND SOMETIMES BLUFFS. IT NEVER SEES YOUR CARDS.</li>

@@ -181,6 +181,24 @@ export function rng(seed: number): () => number {
 }
 export const newSeed = (): number => Math.floor(Math.random() * 1e9)
 
+/** Uniform random integer in [0, n), from the platform's cryptographic RNG.
+ *  Rejection sampling removes modulo bias, so a Fisher-Yates shuffle driven by
+ *  this makes every one of a deck's 52! orders equally likely and unpredictable
+ *  (unlike a 32-bit seeded generator, which can reach only ~4 billion orders). */
+export function secureInt(n: number): number {
+  if (!Number.isInteger(n) || n < 1 || n > 0x100000000) throw new RangeError(`secureInt: bad range ${n}`)
+  const limit = Math.floor(0x100000000 / n) * n
+  const buf = new Uint32Array(1)
+  for (;;) {
+    globalThis.crypto.getRandomValues(buf)
+    if (buf[0]! < limit) return buf[0]! % n
+  }
+}
+
+/** Index picker for a live shuffle: deal functions take a seed (repeatable, for
+ *  tests and fixtures) or a picker like this one (a real shuffle). */
+export type Picker = (n: number) => number
+
 // ---------------------------------------------------------------- layout
 /** True at the shared phone breakpoint (max-width 760px), live. */
 export function usePhone(query = '(max-width: 760px)'): boolean {

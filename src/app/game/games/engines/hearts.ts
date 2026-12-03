@@ -41,12 +41,17 @@ export function seeded(seed: number): () => number {
   }
 }
 
-export function deal(seed: number): Card[][] {
-  const r = seeded(seed)
+/** A seed (repeatable deal, for tests and fixtures) or an index picker such as
+ *  hooks' secureInt (a live, cryptographically random shuffle). */
+export type DeckSource = number | ((n: number) => number)
+
+export function deal(src: DeckSource): Card[][] {
+  const r = typeof src === 'number' ? seeded(src) : null
+  const pick = (n: number): number => (r ? Math.floor(r() * n) : (src as (n: number) => number)(n))
   const deck: Card[] = []
   for (const suit of SUITS) for (const rank of RANKS) deck.push({ rank, suit })
   for (let i = deck.length - 1; i > 0; i--) {
-    const j = Math.floor(r() * (i + 1))
+    const j = pick(i + 1)
     ;[deck[i], deck[j]] = [deck[j]!, deck[i]!]
   }
   const hands: Card[][] = [[], [], [], []]
@@ -394,7 +399,10 @@ export interface Match {
   readonly mode: Mode
   readonly target: number
   readonly handNo: number
+  /** Hand id (records); with no picker it also seeds the deal. */
   readonly seed: number
+  /** Live shuffle source; absent in tests, which deal from seed. */
+  readonly pick?: (n: number) => number
   readonly dir: PassDir
   readonly totals: number[]
   /** Tie-break hands already completed. */
@@ -416,19 +424,19 @@ export interface Match {
 }
 
 function beginHand(base: Omit<Match, 'phase' | 'dealt' | 'hand' | 'received' | 'receivedFrom' | 'notes' | 'lastNotes' | 'handScore' | 'dir'>): Match {
-  const dealt = deal(base.seed)
+  const dealt = deal(base.pick ?? base.seed)
   const dir = passDirection(base.handNo, base.mode)
   const m: Match = { ...base, dir, dealt, phase: 'pass', hand: null, received: [], receivedFrom: null, notes: [], lastNotes: [], handScore: null }
   return dir === 'keep' ? { ...m, phase: 'play', hand: startPlay(dealt.map((h) => h.slice())) } : m
 }
 
-export function newMatch(mode: Mode, seed: number): Match {
-  return beginHand({ mode, target: TARGET[mode], handNo: 1, seed, totals: [0, 0, 0, 0], tiebreaks: 0, status: { kind: 'continue' } })
+export function newMatch(mode: Mode, seed: number, pick?: (n: number) => number): Match {
+  return beginHand({ mode, target: TARGET[mode], handNo: 1, seed, pick, totals: [0, 0, 0, 0], tiebreaks: 0, status: { kind: 'continue' } })
 }
 
 export function nextHand(m: Match, seed: number): Match {
   if (m.phase !== 'handover') return m
-  return beginHand({ mode: m.mode, target: m.target, handNo: m.handNo + 1, seed, totals: m.totals, tiebreaks: m.tiebreaks, status: m.status })
+  return beginHand({ mode: m.mode, target: m.target, handNo: m.handNo + 1, seed, pick: m.pick, totals: m.totals, tiebreaks: m.tiebreaks, status: m.status })
 }
 
 export function confirmPass(m: Match, mine: readonly Card[]): Match {

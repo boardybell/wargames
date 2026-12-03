@@ -40,13 +40,18 @@ export function seeded(seed: number): () => number {
 export const sortHand = (h: readonly Card[]): Card[] =>
   [...h].sort((a, b) => (a.suit === b.suit ? rankVal(b.rank) - rankVal(a.rank) : SUITS.indexOf(a.suit) - SUITS.indexOf(b.suit)))
 
-/** The same seed always deals the same four hands (REPLAY DEAL). */
-export function deal(seed: number): Record<Seat, Card[]> {
-  const r = seeded(seed)
+/** A seed (repeatable deal, for tests and fixtures) or an index picker such as
+ *  hooks' secureInt (a live, cryptographically random shuffle). */
+export type DeckSource = number | ((n: number) => number)
+
+/** The same seed always deals the same four hands; live play passes a picker. */
+export function deal(src: DeckSource): Record<Seat, Card[]> {
+  const r = typeof src === 'number' ? seeded(src) : null
+  const pick = (n: number): number => (r ? Math.floor(r() * n) : (src as (n: number) => number)(n))
   const deck: Card[] = []
   for (const suit of SUITS) for (const rank of RANKS) deck.push({ rank, suit, id: `${rank}${suit}` })
   for (let i = deck.length - 1; i > 0; i--) {
-    const j = Math.floor(r() * (i + 1))
+    const j = pick(i + 1)
     ;[deck[i], deck[j]] = [deck[j]!, deck[i]!]
   }
   const hands: Record<Seat, Card[]> = { N: [], E: [], S: [], W: [] }

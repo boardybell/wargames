@@ -28,6 +28,7 @@ import {
   cue,
   fmtWLD,
   newSeed,
+  secureInt,
   useEventLog,
   useGameKeys,
   useGameRecords,
@@ -94,7 +95,7 @@ function Hearts({ onExit }: GameProps) {
   const timers = useTimers();
   const log = useEventLog();
   const [mode, setMode] = useState<Mode>("standard");
-  const [m, setM] = useState<Match>(() => newMatch("standard", newSeed()));
+  const [m, setM] = useState<Match>(() => newMatch("standard", newSeed(), secureInt));
   const [selected, setSelected] = useState<string[]>([]);
   const [hint, setHint] = useState("");
   const mRef = useRef(m);
@@ -187,7 +188,7 @@ function Hearts({ onExit }: GameProps) {
     log.reset();
     setSelected([]);
     setHint("");
-    setM(newMatch(nextMode, newSeed()));
+    setM(newMatch(nextMode, newSeed(), secureInt));
   };
 
   const toggle = (c: Card): void => {
