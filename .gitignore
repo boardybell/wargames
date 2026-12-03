@@ -10,3 +10,7 @@ coverage/
 visuals/gtw-review/
 visuals/games-review/
 visuals/games-v2/
+
+# Private: build plans and generation logs stay off the public repo
+planning/
+*.log
